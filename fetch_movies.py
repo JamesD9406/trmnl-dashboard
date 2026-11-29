@@ -239,6 +239,18 @@ def truncate(text, limit):
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def join_reasons(reasons, limit=REASONS_MAX):
+    """Join reasons (strongest first) with " · ", dropping whole trailing
+    reasons that don't fit rather than cutting one off mid-word."""
+    text = ""
+    for reason in reasons:
+        candidate = f"{text} · {reason}" if text else reason
+        if len(candidate) > limit:
+            break
+        text = candidate
+    return text or truncate(reasons[0], limit)
+
+
 def collect_movies(key, cfg):
     start, end = window(cfg)
     prefs = resolve_ids(cfg, key, genre_lookup(key))
@@ -294,7 +306,7 @@ def collect_movies(key, cfg):
             # Local noon, so the template's Today/Tomorrow day-key maths
             # can't slip a day either side.
             "date_ts": int(datetime.combine(m["date"], time(12), tz).timestamp()),
-            "reasons": truncate(" · ".join(m["reasons"]), REASONS_MAX),
+            "reasons": join_reasons(m["reasons"]),
         }
         for m in picked
     ]
