@@ -36,6 +36,9 @@ a template you control.
   and a `workflow_dispatch` trigger. GitHub's cron is unreliable for new /
   low-traffic private repos (see step 7 below), so the dependable way to keep it
   ticking is an external timer hitting `workflow_dispatch`.
+- [`fetch_movies.py`](fetch_movies.py), [`movies.json`](movies.json),
+  [`movies_template.html`](movies_template.html) — the optional second
+  "coming to theatres" screen; see "Optional: movies screen" below.
 - [`preview.py`](preview.py) — renders `template.html` with TRMNL's real
   framework CSS into a local `preview.html` so you can check the layout in a
   browser before the device is set up.
@@ -199,6 +202,69 @@ a Cron Trigger does the same job.
 You can leave the `schedule:` block in the workflow as a fallback — if GitHub's
 cron ever does fire you just get a harmless duplicate push, still well under
 TRMNL's 12-pushes/hour cap. Remove it only if you want a single source of truth.
+
+## Optional: movies screen
+
+A second screen listing upcoming **theatrical** releases picked from your
+preferences in [`movies.json`](movies.json): favourite directors, actors,
+studios and genres, each with a weight. Plus, optionally, one big release you
+might otherwise miss. Each movie shows *why* it was picked ("Dir. Christopher
+Nolan · A24"). Data comes from TMDB using Canadian release dates (`region`).
+
+It lives in a **separate private plugin**, because the main screen is full
+and its webhook payload is already ~1.4KB of the 2KB cap. Add both plugins to
+your playlist and the device rotates between them.
+
+- [`fetch_movies.py`](fetch_movies.py) runs one TMDB discover query per
+  preference category (TMDB ANDs different filters, and we want "matches
+  any"), merges them, then checks each candidate's credits and Canadian
+  release dates. A followed director only counts if credited as *Director*,
+  not producer. Score = sum of matched weights; the top `max_results` are
+  shown, in date order. If TMDB is down the push is skipped and the screen
+  keeps its last data.
+- [`movies_template.html`](movies_template.html) is the markup for the second
+  plugin.
+- [`.github/workflows/update-movies.yml`](.github/workflows/update-movies.yml)
+  runs it once a day, separately from the main workflow, so neither can block
+  the other.
+
+Setup:
+
+1. Get a free TMDB account, then on <https://www.themoviedb.org/settings/api>
+   request an API key (choose personal/non-commercial use). Copy the **API
+   Read Access Token**, the long one starting `eyJ`.
+2. Create a second private plugin (**Webhook** strategy) as in step 1 above,
+   paste [`movies_template.html`](movies_template.html) into its Markup
+   editor, and add it to your playlist.
+3. Add GitHub secrets `TMDB_API_KEY` (the token) and
+   `TRMNL_MOVIES_WEBHOOK_URL` (the new plugin's webhook URL). The movies
+   screen reuses the existing `TIMEZONE` variable.
+4. Edit [`movies.json`](movies.json) with your picks, then (with
+   `TMDB_API_KEY` in your `.env`) run `python fetch_movies.py --pin-ids`.
+   That looks up each new director/actor/studio once and saves its TMDB
+   `"id"` into `movies.json`, so daily runs skip the name search and can't
+   drift to someone else with the same name. Check each id at
+   `themoviedb.org/person/<id>` (or `/company/<id>`); if one is wrong,
+   replace it by hand. Commit, then run **Actions → Update TRMNL movies →
+   Run workflow**. Entries without an id still work; they're just looked up
+   by name on every run.
+5. Optional, for reliability: add a second cron-job.org job (step 7) pointing
+   at `.../workflows/update-movies.yml/dispatches`, once a day. The same
+   token works.
+
+Preview locally with `python preview.py --movies --fake`, or without `--fake`
+once `TMDB_API_KEY` is in your `.env`.
+
+`movies.json` fields: `region` (country for release dates, default `CA`),
+`language` (for titles, default `en-US`), `horizon_days` (default 60),
+`max_results` (default 5), `release_types` (`theatrical` by default; also
+`premiere`, `digital`, `physical`, `tv`), `preferences.{directors, actors,
+studios, genres}` (lists of `{"name", "weight", optional "id"}`; genre names
+must match TMDB's, e.g. `Science Fiction`, `Horror`, `Animation`), and
+`discovery` (`include_popular`, `popular_weight`, and `max_popular_only`, the
+cap on movies shown *only* because they're popular).
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Notes / known limitations
 

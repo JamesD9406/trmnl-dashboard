@@ -7,6 +7,8 @@ Usage:
   python preview.py            # real data if creds are present, else sample data
   python preview.py --fake     # always use sample data, no network calls
   python preview.py --no-open  # write preview.html but don't open a browser
+  python preview.py --movies   # preview the movies screen (movies_template.html);
+                               # combine with --fake / --no-open as above
 
 The device is an 800x480 1-bit e-ink panel. TRMNL's own framework CSS/JS
 (loaded from trmnl.com) does the real rendering, so this is a faithful preview
@@ -37,7 +39,8 @@ except ImportError:
 import fetch_and_push as app
 
 HERE = Path(__file__).parent
-TEMPLATE = HERE / "template.html"
+MOVIES = "--movies" in sys.argv
+TEMPLATE = HERE / ("movies_template.html" if MOVIES else "template.html")
 OUTPUT = HERE / "preview.html"
 
 
@@ -130,7 +133,52 @@ PAGE = """<!doctype html>
 """
 
 
+def _sample_movie(title, days_ahead, reasons):
+    """A sample movie in fetch_movies.collect_movies()'s output shape."""
+    day = datetime.now(ZoneInfo(app.TIMEZONE)) + timedelta(days=days_ahead)
+    day = day.replace(hour=12, minute=0, second=0, microsecond=0)
+    return {
+        "title": title,
+        "weekday": day.strftime("%a"),
+        "date": f"{day.strftime('%b')} {day.day}",
+        "date_ts": int(day.timestamp()),
+        "reasons": reasons,
+    }
+
+
+# Fictional titles, release dates relative to today so Today/Tomorrow show.
+SAMPLE_MOVIES = {
+    "updated_at": "9:05 AM",
+    "horizon_days": 60,
+    "movies": [
+        _sample_movie("The Last Light", 0, "Dir. Christopher Nolan · Christian Bale · Thriller"),
+        _sample_movie("Hollow Ground", 1, "A24 · Thriller"),
+        _sample_movie("The Crossing", 5, "Florence Pugh · A24"),
+        _sample_movie("Final Frontier: The Edge of the Known Wo…", 12, "Science Fiction · Popular"),
+        _sample_movie("The Signal", 26, "Dir. Denis Villeneuve · Science Fiction"),
+    ],
+}
+
+
+def get_movie_variables():
+    if "--fake" in sys.argv:
+        return SAMPLE_MOVIES, "sample (--fake)"
+    key = os.environ.get("TMDB_API_KEY")
+    if not key:
+        print("No TMDB_API_KEY set — using sample data.")
+        return SAMPLE_MOVIES, "sample (no creds)"
+    import fetch_movies
+
+    try:
+        return fetch_movies.build_movie_variables(key, fetch_movies.load_config()), "live"
+    except fetch_movies.TMDBUnavailable as exc:
+        print(f"Live fetch failed ({exc}); falling back to sample data.")
+        return SAMPLE_MOVIES, "sample (fetch failed)"
+
+
 def get_variables():
+    if MOVIES:
+        return get_movie_variables()
     if "--fake" in sys.argv:
         return SAMPLE, "sample (--fake)"
 

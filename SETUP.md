@@ -301,6 +301,16 @@ where a game came from. See idea #2 in
 config-only (no new Python per provider) — not built yet, but the shape of
 what it'd take is written out there.
 
+### Your movie picks (optional second screen)
+
+If you've set up the movies screen (README → "Optional: movies screen"),
+[`movies.json`](movies.json) holds *your* favourite directors, actors,
+studios and genres. Replace the examples with your own and give each a
+`weight` (bigger = more important). A movie only needs to match one of them
+to show up. After adding names, run `python fetch_movies.py --pin-ids` to
+look each one up on TMDB and save its id into the file. Check the ids look
+right, then commit. Preview with `python preview.py --movies`.
+
 ---
 
 ## Everyday commands, once you're set up

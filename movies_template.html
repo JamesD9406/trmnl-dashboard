@@ -1,0 +1,106 @@
+<!--
+  Markup for the SECOND private plugin (the movies screen). Paste into that
+  plugin's "Markup" editor (View: Full), not the main dashboard's.
+  Preview locally with:  python preview.py --movies --fake
+
+  Variables pushed by fetch_movies.py: movies[] (title, weekday, date,
+  date_ts, reasons), horizon_days, updated_at.
+
+  No outer full-view wrapper div: TRMNL adds it (see template.html).
+-->
+  <style>
+    /* Same 1-bit legibility fix as template.html: heavier .value weights. */
+    .view {
+      --value-font-weight: 600;
+      --value-small-font-weight: 600;
+      --value-large-font-weight: 600;
+    }
+    .movies {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .movie {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-height: 0;
+    }
+    .movie + .movie {
+      border-top: 1px solid currentColor;
+    }
+    /* Fixed-width date block so titles line up. */
+    .movie-date {
+      flex: 0 0 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .movie-date .value {
+      white-space: nowrap;
+    }
+    .movie-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .movie-title,
+    .movie-reasons {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .when-today {
+      padding: 0 4px;
+    }
+    .empty {
+      margin: auto;
+    }
+  </style>
+
+  {% comment %} Today/Tomorrow worked out against the render clock, same trick
+  as template.html, so it flips at midnight between daily pushes. {% endcomment %}
+  {% assign local_ts = "now" | date: "%s" | plus: trmnl.user.utc_offset %}
+  {% assign today_key = local_ts | date: "%Y%m%d" %}
+  {% assign tomorrow_key = local_ts | plus: 86400 | date: "%Y%m%d" %}
+
+  <div class="layout layout--col">
+    <div class="movies">
+      {% for m in movies %}
+      {% assign movie_key = m.date_ts | plus: trmnl.user.utc_offset | date: "%Y%m%d" %}
+      <div class="movie">
+        <div class="movie-date">
+          {% if movie_key == today_key %}
+          <span class="label label--filled when-today">Today</span>
+          {% elsif movie_key == tomorrow_key %}
+          <span class="title title--small"><b>Tomorrow</b></span>
+          {% else %}
+          <span class="title title--small">{{ m.weekday }}</span>
+          {% endif %}
+          <span class="value value--small">{{ m.date }}</span>
+        </div>
+        <div class="movie-body">
+          <span class="value value--small movie-title">{{ m.title }}</span>
+          <span class="label movie-reasons">{{ m.reasons }}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty">
+        <span class="label"
+          >Nothing matching your picks in the next {{ horizon_days }} days</span
+        >
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="title_bar">
+    <span class="title">Coming to theatres</span>
+    <span class="instance"
+      >Next {{ horizon_days }} days &middot; Data: TMDB &middot; Updated {{
+      updated_at }}</span
+    >
+  </div>

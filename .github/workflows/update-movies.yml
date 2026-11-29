@@ -1,0 +1,29 @@
+name: Update TRMNL movies
+
+# Separate from update-dashboard.yml on purpose: release dates barely change
+# within a day, so once daily is plenty, and a TMDB problem can never hold up
+# the weather/sports push (or vice versa).
+on:
+  schedule:
+    # 10:17 UTC daily (early morning in North America). Off the hour mark,
+    # since GitHub drops scheduled runs most often at :00.
+    - cron: "17 10 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - run: python fetch_movies.py
+        env:
+          TRMNL_MOVIES_WEBHOOK_URL: ${{ secrets.TRMNL_MOVIES_WEBHOOK_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TIMEZONE: ${{ vars.TIMEZONE }}

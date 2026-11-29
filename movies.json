@@ -1,0 +1,29 @@
+{
+  "region": "CA",
+  "language": "en-US",
+  "horizon_days": 60,
+  "max_results": 5,
+  "release_types": ["theatrical"],
+  "preferences": {
+    "directors": [
+      { "name": "Christopher Nolan", "weight": 5, "id": 525 },
+      { "name": "Denis Villeneuve", "weight": 5, "id": 137427 }
+    ],
+    "actors": [
+      { "name": "Florence Pugh", "weight": 3, "id": 1373737 },
+      { "name": "Christian Bale", "weight": 3, "id": 3894 }
+    ],
+    "studios": [
+      { "name": "A24", "weight": 4, "id": 41077 }
+    ],
+    "genres": [
+      { "name": "Science Fiction", "weight": 2 },
+      { "name": "Thriller", "weight": 1 }
+    ]
+  },
+  "discovery": {
+    "include_popular": true,
+    "popular_weight": 2,
+    "max_popular_only": 1
+  }
+}
