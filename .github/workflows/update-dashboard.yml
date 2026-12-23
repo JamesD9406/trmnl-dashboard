@@ -25,8 +25,8 @@ jobs:
         env:
           TRMNL_WEBHOOK_URL: ${{ secrets.TRMNL_WEBHOOK_URL }}
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
-          WEATHER_LAT: ${{ vars.WEATHER_LAT }}
-          WEATHER_LON: ${{ vars.WEATHER_LON }}
+          WEATHER_LAT: ${{ secrets.WEATHER_LAT }}
+          WEATHER_LON: ${{ secrets.WEATHER_LON }}
           TIMEZONE: ${{ vars.TIMEZONE }}
           TEMP_UNIT: ${{ vars.TEMP_UNIT }}
           SPORTS_HORIZON_DAYS: ${{ vars.SPORTS_HORIZON_DAYS }}
