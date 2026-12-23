@@ -101,8 +101,11 @@ In the repo: **Settings → Secrets and variables → Actions**.
 - `TRMNL_WEBHOOK_URL`
 - `FOOTBALL_DATA_API_KEY`
 
+**Also add as secrets:** `WEATHER_LAT`, `WEATHER_LON`. Round them to two decimal
+places (about 1 km). Don't store them as variables: Actions prints variables in
+plain text, and in a public repo any signed-in GitHub user can read the logs.
+
 **Variables** (not sensitive):
-- `WEATHER_LAT`, `WEATHER_LON`
 - `TIMEZONE` — IANA name, e.g. `Europe/London` or `America/New_York`
 - `TEMP_UNIT` — `celsius` or `fahrenheit`
 - `SPORTS_HORIZON_DAYS` — optional; hide a team whose next game is more than
